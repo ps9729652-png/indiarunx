@@ -134,12 +134,26 @@ function reset(){
 }
 reset();
 
+// ---------- Google Analytics game events ----------
+let gameStartedAt = 0;
+function trackEvent(eventName, params = {}) {
+ if (typeof window.gtag === "function") {
+  window.gtag("event", eventName, params);
+ }
+}
+
 const btnStart=document.getElementById("btnStart");
 function setState(s){
  state=s;
  btnStart.textContent = s==="play"?"⏸ PAUSE": s==="pause"?"▶ RESUME": s==="over"?"↻ RESTART":"▶ START";
 }
-function startGame(){ac();reset();setState("play")}
+function startGame(){
+ ac();
+ reset();
+ gameStartedAt=Date.now();
+ setState("play");
+ trackEvent("game_start", {game_name:"INDIA RUN X"});
+}
 function togglePause(){
  if(state==="play")setState("pause");
  else if(state==="pause")setState("play");
@@ -255,7 +269,21 @@ function hit(o){
  S.lives--;P.inv=1.6;S.shake=.4;sfx.hit();
  if(S.lives<=0){
   if(Math.floor(S.score)>hi){hi=Math.floor(S.score);newHi=true;save("irx_hi",hi)}
-  sfx.over();setState("over");
+  sfx.over();
+  setState("over");
+  const finalScore=Math.floor(S.score);
+  const durationSeconds=gameStartedAt?Math.round((Date.now()-gameStartedAt)/1000):0;
+  trackEvent("game_over", {
+   game_name:"INDIA RUN X",
+   score:finalScore,
+   coins:S.coins,
+   duration_seconds:durationSeconds
+  });
+  trackEvent("score_final", {
+   game_name:"INDIA RUN X",
+   score:finalScore,
+   coins:S.coins
+  });
  }else{
   floatText("-1 ❤",P.x,P.y-80,"#ff6b7a");
  }
@@ -322,6 +350,10 @@ function update(dt){
   if(c.x<-30)return false;
   if(Math.hypot(c.x-cx,c.y-cy)<28){
    S.coins++;
+   trackEvent("coin_collected", {
+    game_name:"INDIA RUN X",
+    coins_total:S.coins
+   });
    const add=10*(fx.x2>0?2:1);
    S.score+=add;
    sfx.coin();
